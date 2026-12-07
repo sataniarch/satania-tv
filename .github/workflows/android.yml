@@ -1,0 +1,88 @@
+name: Android
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      IS_TAG: ${{ startsWith(github.ref, 'refs/tags/v') }}
+      HAS_KEYSTORE: ${{ secrets.SIGNING_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Bundle the web UI into the app
+        run: node build.mjs --android
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build debug APK (check)
+        if: env.IS_TAG != 'true'
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:assembleDebug
+      - name: Keep the debug APK for testers
+        if: env.IS_TAG != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: satania-tv-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 7
+
+      - name: Skip release build (no signing key configured)
+        if: env.IS_TAG == 'true' && env.HAS_KEYSTORE != 'true'
+        run: echo "::notice::Secret SIGNING_KEYSTORE_BASE64 is not set, so no APK was built here. Attach your own signed APK to the release by hand."
+      - name: Check that the tag matches the app version
+        if: env.IS_TAG == 'true' && env.HAS_KEYSTORE == 'true'
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          GRADLE_V=$(grep -oP 'versionName = "\K[^"]+' android/app/build.gradle.kts)
+          NODE_V=$(node -p "JSON.parse(require('fs').readFileSync('package.json','utf8')).version")
+          if [ "$TAG" != "$GRADLE_V" ] || [ "$TAG" != "$NODE_V" ]; then
+            echo "::error::Version mismatch: tag=$TAG, build.gradle.kts=$GRADLE_V, package.json=$NODE_V"
+            exit 1
+          fi
+      - name: Restore the signing key
+        if: env.IS_TAG == 'true' && env.HAS_KEYSTORE == 'true'
+        env:
+          KS: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+        run: |
+          echo "$KS" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "SIGNING_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+      - name: Build signed release APK
+        if: env.IS_TAG == 'true' && env.HAS_KEYSTORE == 'true'
+        working-directory: android
+        env:
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:assembleRelease
+      - name: Prepare release files
+        if: env.IS_TAG == 'true' && env.HAS_KEYSTORE == 'true'
+        run: |
+          mkdir -p out
+          cp android/app/build/outputs/apk/release/app-release.apk out/satania-archive-tv.apk
+          awk -v v="${GITHUB_REF_NAME#v}" 'index($0, "## [" v "]") == 1 {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md > out/notes.md
+          if [ ! -s out/notes.md ]; then echo "Release ${GITHUB_REF_NAME}" > out/notes.md; fi
+      - name: Publish the GitHub Release
+        if: env.IS_TAG == 'true' && env.HAS_KEYSTORE == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: out/satania-archive-tv.apk
+          body_path: out/notes.md

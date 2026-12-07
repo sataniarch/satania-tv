@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="splash_logo_h">330dp</dimen>
+    <dimen name="splash_logo_w">288dp</dimen>
+    <dimen name="splash_spinner">40dp</dimen>
+    <dimen name="splash_gap">23dp</dimen>
+    <dimen name="splash_shift">63dp</dimen>
+</resources>

@@ -1,0 +1,19 @@
+{
+  "name": "satania-tv",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Satania Archive for Android TV: remote-first web UI bundled into an Android WebView app",
+  "license": "GPL-3.0-or-later",
+  "author": "Satania Archive <thesatania@proton.me>",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "preview": "node build.mjs --single",
+    "seed": "node build.mjs --seed",
+    "android:assets": "node build.mjs --android"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "qrcode-generator": "^1.4.4"
+  }
+}
