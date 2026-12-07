@@ -103,8 +103,6 @@ Found a bug or have an idea? [Open an issue](https://github.com/sataniarch/satan
 
 ## About
 
-*The same notes you see on the About screen inside the app.*
-
 **Satania Archive** is an independent, fan-run collection of Satania's meditations — voice, breath, and silence, addressed at once to the light and to the darkness within. We do not create these recordings. We preserve them.
 
 The archive is maintained by anonymous keepers from the community. We are not affiliated with the original creator and do not speak on their behalf — we simply guard what could have been lost.
@@ -121,6 +119,7 @@ The archive is maintained by anonymous keepers from the community. We are not af
 | Telegram Archive | https://t.me/The_Satania_Archive_Meditations |
 | Internet Archive | https://archive.org/details/satania_archive |
 | Website | https://sataniarch.github.io/ |
+| GitHub | https://github.com/sataniarch |
 | Proton Email | thesatania@proton.me |
 
 ---
